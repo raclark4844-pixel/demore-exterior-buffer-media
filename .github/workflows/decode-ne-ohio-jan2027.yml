@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'ne-ohio-jan2027/*.b64'
+      - 'ne-ohio-jan2027/parts/*'
   workflow_dispatch:
 jobs:
   decode:
@@ -15,7 +16,17 @@ jobs:
       - name: Decode base64 images
         run: |
           set -euo pipefail
-          for f in ne-ohio-jan2027/*.b64; do
+          cd ne-ohio-jan2027
+          if ls parts/*.part* >/dev/null 2>&1; then
+            for p in parts/*.part00; do
+              [ -e "$p" ] || continue
+              base="${p%.part00}"
+              base="${base#parts/}"
+              cat parts/"$base".part* > "$base"
+              echo "joined $base"
+            done
+          fi
+          for f in *.b64; do
             [ -e "$f" ] || continue
             case "$f" in *_probe.b64) continue;; esac
             out="${f%.b64}"
