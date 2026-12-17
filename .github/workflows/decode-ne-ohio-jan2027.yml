@@ -1,0 +1,36 @@
+name: Decode NE Ohio Jan 2027 images
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ne-ohio-jan2027/*.b64'
+  workflow_dispatch:
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 images
+        run: |
+          set -euo pipefail
+          for f in ne-ohio-jan2027/*.b64; do
+            [ -e "$f" ] || continue
+            case "$f" in *_probe.b64) continue;; esac
+            out="${f%.b64}"
+            base64 -d "$f" > "$out"
+            file "$out"
+          done
+      - name: Commit decoded images
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ne-ohio-jan2027/*.jpg ne-ohio-jan2027/*.png 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No image changes to commit"
+          else
+            git commit -m "Add decoded NE Ohio Jan 2027 images"
+            git push
+          fi
